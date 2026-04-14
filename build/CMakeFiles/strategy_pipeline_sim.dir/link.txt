@@ -1,0 +1,1 @@
+/usr/bin/c++  -arch arm64 -Wl,-search_paths_first -Wl,-headerpad_max_install_names CMakeFiles/strategy_pipeline_sim.dir/apps/strategy_pipeline_sim.cpp.o -o strategy_pipeline_sim
