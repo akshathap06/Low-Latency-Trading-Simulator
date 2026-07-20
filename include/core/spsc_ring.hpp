@@ -2,25 +2,26 @@
 #define SPSC_RING_HPP
 
 #include <cstddef>
-#include <vector>
 #include <atomic>
+#include <stdexcept>
+#include <vector>
 
 template <typename T>
 class SPSCRing
 {
 public:
-    explicit SPSCRing(std::size_t capacity) : buffer_(capacity + 1), capacity_(capacity + 1), head_(0), tail_(0) {}
+    explicit SPSCRing(std::size_t capacity) : buffer_(capacity + 1), capacity_(capacity + 1), head_(0), tail_(0)
+    {
+        if (capacity == 0)
+        {
+            throw std::invalid_argument("SPSCRing capacity must be greater than zero");
+        }
+    }
 
     bool push(const T &value)
     {
-        // so size_t is an unsigned int type used for sizing and indexing
-        // wedont use int bc inst can possibly be negative and size_t cannot
-        // it comes from the cstddef library
         std::size_t tail = tail_.load(std::memory_order_relaxed);
         std::size_t next_tail = next_index(tail);
-
-        // also tail_ is a member variable of the class saying this belongs to the object...
-        // and tail is a loacl variable inside the function
 
         std::size_t head = head_.load(std::memory_order_acquire);
         if (next_tail == head)
@@ -29,14 +30,14 @@ public:
         }
 
         buffer_[tail] = value;
-        tail_.store(next_tail, std::memory_order_release); // without this the consumer would not knwo this new element exists
+        tail_.store(next_tail, std::memory_order_release);
         return true;
     }
 
     bool pop(T &value)
     {
-        std::size_t head = head_.load(std::memory_order_relaxed); // FIXED: was head.load
-        std::size_t tail = tail_.load(std::memory_order_acquire); // FIXED: was tail.load
+        std::size_t head = head_.load(std::memory_order_relaxed);
+        std::size_t tail = tail_.load(std::memory_order_acquire);
 
         if (head == tail)
         {
@@ -45,7 +46,7 @@ public:
 
         value = buffer_[head];
         std::size_t next_head = next_index(head);
-        head_.store(next_head, std::memory_order_release); // FIXED: was head.store + wrong memory order
+        head_.store(next_head, std::memory_order_release);
         return true;
     }
 
