@@ -1,6 +1,8 @@
 cmake_minimum_required(VERSION 3.20)
 project(low_latency_project LANGUAGES CXX)
 
+include(CTest)
+
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
@@ -89,3 +91,21 @@ target_compile_options(full_pipeline_sim PRIVATE
     -Wextra
     -Wpedantic
 )
+
+if(BUILD_TESTING)
+    add_executable(core_tests
+        tests/core_tests.cpp
+    )
+
+    target_include_directories(core_tests PRIVATE
+        ${PROJECT_SOURCE_DIR}/include
+    )
+
+    target_compile_options(core_tests PRIVATE
+        -Wall
+        -Wextra
+        -Wpedantic
+    )
+
+    add_test(NAME core_tests COMMAND core_tests)
+endif()
