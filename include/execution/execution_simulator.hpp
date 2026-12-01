@@ -38,8 +38,9 @@ public:
         }
         else if (signal.type == SignalType::Sell)
         {
-            execute_sell(signal.reference_price);
-            report.fill_qty = fill_qty_;
+            // Long-only: a sell can only close what is held, so report the
+            // quantity actually filled (0 when flat).
+            report.fill_qty = execute_sell(signal.reference_price);
         }
 
         report.position_after_fill = position_;
@@ -93,11 +94,12 @@ private:
         }
     }
 
-    void execute_sell(double price)
+    // Returns the quantity actually sold.
+    int execute_sell(double price)
     {
         if (position_ <= 0)
         {
-            return;
+            return 0;
         }
 
         int qty_to_sell = fill_qty_;
@@ -115,6 +117,8 @@ private:
         {
             avg_entry_price_ = 0.0;
         }
+
+        return qty_to_sell;
     }
 
     int fill_qty_;
