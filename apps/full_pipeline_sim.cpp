@@ -107,6 +107,9 @@ int main(int argc, char *argv[])
             {
             }
 
+            // Four 10-tick phases (rally, pullback, grind up, sell-off) whose
+            // moves sum to zero over each 40-tick cycle, so the synthetic price
+            // oscillates around its start instead of drifting below zero.
             int phase = static_cast<int>(seq % 40);
 
             if (phase < 10)
@@ -123,7 +126,7 @@ int main(int argc, char *argv[])
             }
             else
             {
-                price -= 0.10;
+                price -= 0.05;
             }
         } });
 

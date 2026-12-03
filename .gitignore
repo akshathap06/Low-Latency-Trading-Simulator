@@ -1,0 +1,14 @@
+# Build output
+build/
+cmake-build-*/
+out/
+
+# Generated results
+*.json
+*.csv
+!CMakePresets.json
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
