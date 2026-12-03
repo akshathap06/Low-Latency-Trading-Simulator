@@ -89,3 +89,15 @@ target_compile_options(full_pipeline_sim PRIVATE
     -Wextra
     -Wpedantic
 )
+
+# ---- Tests -----------------------------------------------------------------
+enable_testing()
+
+# Lock-free ring correctness: 1M values must arrive exactly once, in order.
+add_test(NAME spsc_ring_ordering COMMAND ping_pong)
+set_tests_properties(spsc_ring_ordering PROPERTIES TIMEOUT 60)
+
+# Smoke tests: each simulator must run end to end and exit cleanly.
+add_test(NAME market_data_sim_smoke COMMAND market_data_sim 20000)
+add_test(NAME full_pipeline_sim_smoke COMMAND full_pipeline_sim 20000)
+set_tests_properties(market_data_sim_smoke full_pipeline_sim_smoke PROPERTIES TIMEOUT 120)
