@@ -1,51 +1,59 @@
 #ifndef SPSC_RING_HPP
 #define SPSC_RING_HPP
 
+#include <atomic>
 #include <cstddef>
 #include <vector>
-#include <atomic>
 
+// Bounded, lock-free single-producer / single-consumer ring buffer.
+//
+// Exactly one thread may call push() and exactly one other thread may call pop().
+// Synchronization uses acquire/release ordering only: the producer publishes a
+// slot by release-storing tail_, and the consumer frees a slot by release-storing
+// head_. One slot is kept empty to distinguish "full" from "empty".
 template <typename T>
 class SPSCRing
 {
 public:
-    explicit SPSCRing(std::size_t capacity) : buffer_(capacity + 1), capacity_(capacity + 1), head_(0), tail_(0) {}
+    explicit SPSCRing(std::size_t capacity)
+        : buffer_(capacity + 1), capacity_(capacity + 1), head_(0), tail_(0) {}
 
+    // Producer side. Returns false if the ring is full.
     bool push(const T &value)
     {
-        // so size_t is an unsigned int type used for sizing and indexing
-        // wedont use int bc inst can possibly be negative and size_t cannot
-        // it comes from the cstddef library
-        std::size_t tail = tail_.load(std::memory_order_relaxed);
-        std::size_t next_tail = next_index(tail);
+        // Only the producer writes tail_, so a relaxed load is enough here.
+        const std::size_t tail = tail_.load(std::memory_order_relaxed);
+        const std::size_t next_tail = next_index(tail);
 
-        // also tail_ is a member variable of the class saying this belongs to the object...
-        // and tail is a loacl variable inside the function
-
-        std::size_t head = head_.load(std::memory_order_acquire);
-        if (next_tail == head)
+        // Acquire pairs with the consumer's release on head_, so the slot we are
+        // about to overwrite has been fully read.
+        if (next_tail == head_.load(std::memory_order_acquire))
         {
             return false;
         }
 
         buffer_[tail] = value;
-        tail_.store(next_tail, std::memory_order_release); // without this the consumer would not knwo this new element exists
+        // Release publishes the write above to the consumer.
+        tail_.store(next_tail, std::memory_order_release);
         return true;
     }
 
+    // Consumer side. Returns false if the ring is empty.
     bool pop(T &value)
     {
-        std::size_t head = head_.load(std::memory_order_relaxed); // FIXED: was head.load
-        std::size_t tail = tail_.load(std::memory_order_acquire); // FIXED: was tail.load
+        // Only the consumer writes head_, so a relaxed load is enough here.
+        const std::size_t head = head_.load(std::memory_order_relaxed);
 
-        if (head == tail)
+        // Acquire pairs with the producer's release on tail_, so the element
+        // written before that store is visible here.
+        if (head == tail_.load(std::memory_order_acquire))
         {
             return false;
         }
 
         value = buffer_[head];
-        std::size_t next_head = next_index(head);
-        head_.store(next_head, std::memory_order_release); // FIXED: was head.store + wrong memory order
+        // Release hands the slot back to the producer.
+        head_.store(next_index(head), std::memory_order_release);
         return true;
     }
 
@@ -56,9 +64,7 @@ public:
 
     bool full() const
     {
-        std::size_t tail = tail_.load(std::memory_order_acquire);
-        std::size_t head = head_.load(std::memory_order_acquire);
-        return next_index(tail) == head;
+        return next_index(tail_.load(std::memory_order_acquire)) == head_.load(std::memory_order_acquire);
     }
 
     std::size_t capacity() const
@@ -71,10 +77,18 @@ private:
     {
         return (index + 1) % capacity_;
     }
+
+    // 64 bytes is the cache-line size on mainstream x86-64 and ARM cores.
+    static constexpr std::size_t kCacheLine = 64;
+
     std::vector<T> buffer_;
     std::size_t capacity_;
-    std::atomic<std::size_t> head_;
-    std::atomic<std::size_t> tail_;
+
+    // head_ (written by the consumer) and tail_ (written by the producer) live on
+    // separate cache lines so the two threads do not invalidate each other's
+    // cache line on every operation (false sharing).
+    alignas(kCacheLine) std::atomic<std::size_t> head_;
+    alignas(kCacheLine) std::atomic<std::size_t> tail_;
 };
 
 #endif
