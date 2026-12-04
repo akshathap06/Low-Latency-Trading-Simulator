@@ -1,14 +1,20 @@
 # Build output
-build/
+build*/
 cmake-build-*/
 out/
 
-# Generated results
+# Generated results (curated results live in docs/results and are force-added)
 *.json
 *.csv
-!CMakePresets.json
+!docs/results/*.json
+!docs/results/*.csv
+!.devcontainer/*.json
+
+# WebAssembly build output (built in CI)
+web/engine.wasm
 
 # Editors / OS
 .vscode/
 .idea/
 .DS_Store
+__pycache__/
