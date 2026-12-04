@@ -1,0 +1,47 @@
+name: Deploy live demo
+
+# Builds the C++ engine to WebAssembly and publishes web/ to GitHub Pages.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install clang + WASI sysroot
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq clang-18 lld-18 wasi-libc libc++-18-dev-wasm32 libclang-rt-18-dev-wasm32
+      - name: Build engine.wasm
+        run: CXX=clang++-18 scripts/build_wasm.sh
+      - name: Assemble site
+        run: |
+          mkdir -p _site/results
+          cp web/index.html web/app.js web/engine.wasm _site/
+          cp docs/results/summary.json _site/results/summary.json
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

@@ -10,7 +10,9 @@
 
 #include <chrono>
 #include <cstdint>
+#if defined(__x86_64__) || defined(__i386__)
 #include <thread>
+#endif
 
 namespace llt {
 
