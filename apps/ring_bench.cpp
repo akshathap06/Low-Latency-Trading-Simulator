@@ -5,9 +5,11 @@
 //    one-way hop latency = RTT / 2. Ping-pong measures pure hand-off latency
 //    (no queueing), which is the number that matters for the ring itself.
 //
-//   ./ring_bench --pin
+//   ./ring_bench --pin                 # producer on CPU 0, consumer on CPU 1
+//   ./ring_bench --pin --peer 2        # choose the consumer CPU (e.g. another physical core)
 
 #include <cstdio>
+#include <string>
 #include <thread>
 
 #include "common.hpp"
@@ -22,11 +24,11 @@ namespace {
 using llt::MarketEvent;
 using llt::SpscRing;
 
-double run_throughput(std::uint64_t n, std::size_t cap, bool pin) {
+double run_throughput(std::uint64_t n, std::size_t cap, bool pin, int peer) {
     SpscRing<MarketEvent> ring(cap);
     std::atomic<bool> go{false};
     std::thread consumer([&] {
-        if (pin) llt::pin_current_thread(1);
+        if (pin) llt::pin_current_thread(peer);
         while (!go.load(std::memory_order_acquire)) llt::cpu_relax();
         MarketEvent ev;
         std::uint64_t expected = 1;
@@ -52,10 +54,10 @@ double run_throughput(std::uint64_t n, std::size_t cap, bool pin) {
     return static_cast<double>(n) * 1e9 / static_cast<double>(t1 - t0);
 }
 
-llt::LatencyHistogram run_pingpong(std::uint64_t rounds, bool pin, const llt::TickClock& clock) {
+llt::LatencyHistogram run_pingpong(std::uint64_t rounds, bool pin, int peer, const llt::TickClock& clock) {
     SpscRing<std::uint64_t> ping(64), pong(64);
     std::thread echo([&] {
-        if (pin) llt::pin_current_thread(1);
+        if (pin) llt::pin_current_thread(peer);
         std::uint64_t v;
         for (std::uint64_t i = 0; i < rounds; ++i) {
             while (!ping.try_pop(v)) llt::cpu_relax();
@@ -85,17 +87,18 @@ int main(int argc, char** argv) {
     const auto n = static_cast<std::uint64_t>(args.number("--events", 20e6));
     const auto rounds = static_cast<std::uint64_t>(args.number("--rounds", 2e6));
     const auto cap = static_cast<std::size_t>(args.number("--ring", 4096));
+    const int peer = static_cast<int>(args.number("--peer", 1));
     const auto clock = llt::TickClock::calibrate();
 
-    std::printf("ring_bench | 64-byte messages | ring %zu | pin %s | %u hw threads\n", cap, pin ? "on" : "off",
-                llt::hardware_threads());
+    std::printf("ring_bench | 64-byte messages | ring %zu | pin %s | %u hw threads\n", cap,
+                pin ? ("cpu 0 -> cpu " + std::to_string(peer)).c_str() : "off", llt::hardware_threads());
 
     double best = 0;
-    for (int i = 0; i < 3; ++i) best = std::max(best, run_throughput(n, cap, pin));
+    for (int i = 0; i < 3; ++i) best = std::max(best, run_throughput(n, cap, pin, peer));
     std::printf("  throughput   %s msgs/s (best of 3, %s msgs each)\n", app::human_rate(best).c_str(),
                 app::human_rate(static_cast<double>(n)).c_str());
 
-    const auto hop = run_pingpong(rounds, pin, clock);
+    const auto hop = run_pingpong(rounds, pin, peer, clock);
     std::printf("  hop latency  p50 %s | p90 %s | p99 %s | p99.9 %s  (one-way, ping-pong RTT/2)\n",
                 app::human_ns(static_cast<double>(hop.percentile(0.5))).c_str(),
                 app::human_ns(static_cast<double>(hop.percentile(0.9))).c_str(),
@@ -105,9 +108,9 @@ int main(int argc, char** argv) {
     if (const char* path = args.value("--json")) {
         if (std::FILE* f = std::fopen(path, "w")) {
             std::fprintf(f,
-                         "{\"ring_capacity\": %zu, \"pinned\": %s, \"throughput\": %.1f, "
+                         "{\"ring_capacity\": %zu, \"pinned\": %s, \"peer_cpu\": %d, \"throughput\": %.1f, "
                          "\"hop_ns\": {\"p50\": %llu, \"p90\": %llu, \"p99\": %llu, \"p999\": %llu}}\n",
-                         cap, pin ? "true" : "false", best, (unsigned long long)hop.percentile(0.5),
+                         cap, pin ? "true" : "false", peer, best, (unsigned long long)hop.percentile(0.5),
                          (unsigned long long)hop.percentile(0.9), (unsigned long long)hop.percentile(0.99),
                          (unsigned long long)hop.percentile(0.999));
             std::fclose(f);

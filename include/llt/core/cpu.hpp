@@ -3,7 +3,10 @@
 
 #include <cstddef>
 #include <cstdint>
+#include "llt/core/config.hpp"
+#if LLT_HAS_THREADS
 #include <thread>
+#endif
 
 #if defined(__linux__)
 #include <pthread.h>
@@ -38,7 +41,9 @@ public:
             ++spins_;
             cpu_relax();
         } else {
+#if LLT_HAS_THREADS
             std::this_thread::yield();
+#endif
         }
     }
     void reset() noexcept { spins_ = 0; }
@@ -63,8 +68,12 @@ inline bool pin_current_thread(int cpu) noexcept {
 }
 
 inline unsigned hardware_threads() noexcept {
+#if LLT_HAS_THREADS
     const unsigned n = std::thread::hardware_concurrency();
     return n == 0 ? 1 : n;
+#else
+    return 1;
+#endif
 }
 
 }  // namespace llt

@@ -21,7 +21,10 @@
 #include <algorithm>
 #include <atomic>
 #include <cstdint>
+#include "llt/core/config.hpp"
+#if LLT_HAS_THREADS
 #include <thread>
+#endif
 #include <vector>
 
 #include "llt/core/clock.hpp"
@@ -44,6 +47,7 @@ struct PipelineConfig {
     bool pin_threads = false;
     int first_cpu = 0;
     std::uint32_t spin_limit = 256;    // idle spins before yielding
+    bool record_latency = true;        // false: skip timestamps (WebAssembly demo)
     FeedConfig feed{};
     StrategyConfig strategy{};
     ExecutionConfig execution{};
@@ -89,6 +93,7 @@ public:
         period_ticks_ = cfg_.rate > 0.0 ? clock_.ticks_per_ns() * 1e9 / cfg_.rate : 0.0;
     }
 
+#if LLT_HAS_THREADS
     // ---- threaded (benchmark) mode -----------------------------------------
     PipelineStats run_threaded() {
         std::atomic<int> ready{0};
@@ -131,6 +136,7 @@ public:
         s.pinned = all_pinned.load();
         return s;
     }
+#endif
 
     // ---- cooperative (single-thread) mode ----------------------------------
     // Runs one step of every stage. Returns false once all events are booked.
@@ -180,7 +186,7 @@ private:
                 if (read_ticks() < due) return false;
                 origin = due;  // scheduled time: stalls count against latency
             } else {
-                origin = read_ticks();
+                origin = cfg_.record_latency ? read_ticks() : 0;
             }
             feed_.next(md_slot_, origin);
             md_pending_ = true;
@@ -227,10 +233,12 @@ private:
         Fill f;
         if (!fill_ring_.try_pop(f)) return false;
         pnl_.on_fill(f);
-        const Ticks now = read_ticks();
         if (f.seq != booked_ + 1) ++seq_errors_;
         ++booked_;
-        if (booked_ > cfg_.warmup) e2e_.record(clock_.to_ns(now > f.origin ? now - f.origin : 0));
+        if (cfg_.record_latency && booked_ > cfg_.warmup) {
+            const Ticks now = read_ticks();
+            e2e_.record(clock_.to_ns(now > f.origin ? now - f.origin : 0));
+        }
         obs_.on_booked(f, pnl_);
         return true;
     }
