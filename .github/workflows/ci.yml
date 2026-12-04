@@ -4,21 +4,80 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build-and-test:
+    name: ${{ matrix.os }} / ${{ matrix.cxx }}
     strategy:
+      fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest]
+        include:
+          - { os: ubuntu-latest, cxx: g++ }
+          - { os: ubuntu-latest, cxx: clang++ }
+          - { os: macos-latest, cxx: clang++ }
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
-
       - name: Configure
-        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
-
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER=${{ matrix.cxx }} -DCMAKE_COMPILE_WARNING_AS_ERROR=ON
       - name: Build
         run: cmake --build build -j
-
-      - name: Test
+      - name: Test (includes the 1M-message ordering test)
         run: ctest --test-dir build --output-on-failure
+
+  sanitizers:
+    name: sanitizer / ${{ matrix.sanitizer }}
+    strategy:
+      fail-fast: false
+      matrix:
+        sanitizer: [thread, "address,undefined"]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=RelWithDebInfo "-DLLT_SANITIZE=${{ matrix.sanitizer }}"
+      - name: Build
+        run: cmake --build build -j
+      - name: Test
+        env:
+          TSAN_OPTIONS: halt_on_error=1
+          UBSAN_OPTIONS: halt_on_error=1:print_stacktrace=1
+        run: ctest --test-dir build --output-on-failure -E llt_bench_smoke
+
+  benchmark:
+    name: benchmark (GitHub-hosted 4 vCPU)
+    needs: build-and-test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+          cmake --build build -j
+      - name: Run benchmarks
+        run: |
+          mkdir -p results
+          lscpu | grep -E "Model name|^CPU\(s\)" | tee results/machine.txt
+          build/ring_bench --pin --json results/ring.json | tee results/ring.txt
+          build/llt_bench --events 10M --json results/pipeline_max.json | tee results/pipeline_max.txt
+          build/llt_bench --events 10M --rate 5M --pin --json results/pipeline_5m.json | tee results/pipeline_5m.txt
+          build/llt_bench --events 10M --rate 1M --pin --json results/pipeline_1m.json | tee results/pipeline_1m.txt
+          build/llt_sweep --events 2M --out results/sweep | tee results/sweep.txt
+      - name: Job summary
+        run: |
+          {
+            echo '## Benchmark results'
+            echo '```'; cat results/machine.txt; echo '```'
+            for f in ring pipeline_max pipeline_5m pipeline_1m sweep; do
+              echo "### $f"; echo '```'; cat results/$f.txt; echo '```'
+            done
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: benchmark-results
+          path: results/
