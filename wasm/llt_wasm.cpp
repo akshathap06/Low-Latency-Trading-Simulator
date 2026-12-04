@@ -32,14 +32,17 @@ struct WebObserver {
     }
     void on_booked(const llt::Fill& f, const llt::PnlTracker& pnl) noexcept {
         const bool traded = f.fill_qty != 0;
-        if (!traded && f.seq % stride != 0) return;
+        // At low speed every fill gets its own point (so each trade is drawn);
+        // at high speed points are sampled to keep the chart readable.
+        const bool sampled = f.seq % stride == 0;
+        if (!sampled && !(traded && stride <= 4)) return;
         if (*count >= kMaxPoints) return;
         const Ma& ma = pending[f.seq % kMaPending];
         double* p = points + *count * kFields;
         p[0] = ma.mid * llt::kTickSize;
         p[1] = ma.fast * llt::kTickSize;
         p[2] = ma.slow * llt::kTickSize;
-        p[3] = traded ? (f.fill_qty > 0 ? 1.0 : -1.0) : 0.0;
+        p[3] = traded && stride <= 4 ? (f.fill_qty > 0 ? 1.0 : -1.0) : 0.0;
         p[4] = pnl.equity_usd();
         p[5] = pnl.position();
         p[6] = static_cast<double>(f.fill_price) * llt::kTickSize;

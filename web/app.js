@@ -23,7 +23,7 @@
   let points = [];
   let seed = 42;
   let paused = false;
-  const SPEEDS = [10, 40, 150, 600, 3000, 15000, 80000]; // events per frame
+  const SPEEDS = [8, 24, 150, 600, 3000, 15000, 80000]; // events per frame
 
   const ctl = {
     speed: $("speed"), fast: $("fast"), slow: $("slow"), thr: $("thr"), maxpos: $("maxpos"),
@@ -40,11 +40,13 @@
   }
   function compact(n) {
     if (n >= 1e6) return (n / 1e6).toFixed(n >= 1e7 ? 0 : 1) + "M";
-    if (n >= 1e3) return (n / 1e3).toFixed(0) + "k";
+    if (n < 1e3) return String(Math.round(n));
+    if (n >= 1e4) return (n / 1e3).toFixed(0) + "k";
+    if (n >= 1e3) return (n / 1e3).toFixed(1) + "k";
     return String(n);
   }
   function stride() {
-    return Math.max(1, Math.round(SPEEDS[+ctl.speed.value] / 6));
+    return Math.max(1, Math.round(SPEEDS[+ctl.speed.value] / 8));
   }
   function reset() {
     if (+ctl.slow.value <= +ctl.fast.value) ctl.slow.value = +ctl.fast.value + 10;
@@ -148,8 +150,8 @@
     setVal("s-events", fmtInt.format(s(0)));
     const pos = s(8);
     setVal("s-pos", (pos > 0 ? "+" : "") + pos, pos > 0 ? "pos" : pos < 0 ? "neg" : "");
-    setVal("s-sig", `${fmtInt.format(s(1))} / ${fmtInt.format(s(2))}`);
-    setVal("s-orders", `${fmtInt.format(s(3))} · ${fmtInt.format(s(4))}`);
+    setVal("s-sig", `${compact(s(1))} / ${compact(s(2))}`);
+    setVal("s-orders", `${compact(s(3))} · ${compact(s(4))}`);
     const eq = s(6);
     setVal("s-eq", fmtUsd(eq), eq >= 0 ? "pos" : "neg");
     setVal("s-dd", fmtUsd(-s(7)), "neg");
@@ -190,7 +192,7 @@
   }
 
   // --- controls ------------------------------------------------------------------------
-  ctl.speed.addEventListener("input", () => { syncOutputs(); E.llt_set_stride(stride()); });
+  ctl.speed.addEventListener("input", () => { syncOutputs(); E.llt_set_stride(stride()); E.llt_points_clear(); points = []; });
   for (const k of ["fast", "slow", "thr", "maxpos"]) ctl[k].addEventListener("change", () => { eqHistory = []; reset(); });
   for (const k of ["fast", "slow", "thr", "maxpos"]) ctl[k].addEventListener("input", syncOutputs);
   $("pause").addEventListener("click", () => { paused = !paused; $("pause").textContent = paused ? "Resume" : "Pause"; });
