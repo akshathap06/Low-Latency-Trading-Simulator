@@ -47,7 +47,7 @@
   .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .tile { background: #0d1118; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
   .tile .k { font: 11px var(--mono); color: var(--muted); }
-  .tile .v { font: 600 17px var(--mono); font-variant-numeric: tabular-nums; }
+  .tile .v { font: 600 16px var(--mono); white-space: nowrap; font-variant-numeric: tabular-nums; }
   .pos { color: var(--green); } .neg { color: var(--red); }
 
   .controls { display: grid; gap: 10px; margin-top: 12px; }
@@ -113,13 +113,13 @@
       <div class="tiles">
         <div class="tile"><div class="k">events booked</div><div class="v" id="s-events">0</div></div>
         <div class="tile"><div class="k">position</div><div class="v" id="s-pos">0</div></div>
-        <div class="tile"><div class="k">buy / sell signals</div><div class="v" id="s-sig">0 / 0</div></div>
+        <div class="tile"><div class="k">signals B / S</div><div class="v" id="s-sig">0 / 0</div></div>
         <div class="tile"><div class="k">orders · rejects</div><div class="v" id="s-orders">0 · 0</div></div>
         <div class="tile"><div class="k">equity</div><div class="v" id="s-eq">$0</div></div>
         <div class="tile"><div class="k">max drawdown</div><div class="v" id="s-dd">$0</div></div>
       </div>
       <div class="controls">
-        <label>speed <input id="speed" type="range" min="0" max="6" step="1" value="2"><output id="speed-o"></output></label>
+        <label>speed <input id="speed" type="range" min="0" max="6" step="1" value="1"><output id="speed-o"></output></label>
         <label>fast MA <input id="fast" type="range" min="5" max="80" step="1" value="20"><output id="fast-o"></output></label>
         <label>slow MA <input id="slow" type="range" min="40" max="400" step="10" value="100"><output id="slow-o"></output></label>
         <label>threshold <input id="thr" type="range" min="0" max="5" step="0.5" value="1"><output id="thr-o"></output></label>
