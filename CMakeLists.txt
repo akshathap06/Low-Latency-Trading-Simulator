@@ -1,103 +1,47 @@
 cmake_minimum_required(VERSION 3.20)
-project(low_latency_project LANGUAGES CXX)
+project(low_latency_trading_simulator LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
-add_executable(ping_pong
-    apps/ping_pong.cpp
-)
+if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
+  set(CMAKE_BUILD_TYPE Release CACHE STRING "Build type" FORCE)
+endif()
 
-target_include_directories(ping_pong PRIVATE
-    ${PROJECT_SOURCE_DIR}/include
-)
+option(LLT_NATIVE "Tune for the build machine (-march=native)" OFF)
+option(LLT_SANITIZE "Sanitizer to enable: thread | address | undefined | (empty)" "")
 
-target_compile_options(ping_pong PRIVATE
-    -O3
-    -DNDEBUG
-    -Wall
-    -Wextra
-    -Wpedantic
-)
+find_package(Threads REQUIRED)
 
-add_executable(market_data_sim
-    apps/market_data_sim.cpp
-    src/market/json_writer.cpp
-    src/market/market_simulator.cpp
-)
+# Header-only engine library.
+add_library(llt INTERFACE)
+target_include_directories(llt INTERFACE ${PROJECT_SOURCE_DIR}/include)
+target_link_libraries(llt INTERFACE Threads::Threads)
+target_compile_options(llt INTERFACE -Wall -Wextra -Wpedantic -Wshadow -Wconversion -Wno-sign-conversion)
+if(LLT_NATIVE)
+  target_compile_options(llt INTERFACE -march=native)
+endif()
+if(LLT_SANITIZE)
+  target_compile_options(llt INTERFACE -fsanitize=${LLT_SANITIZE} -fno-omit-frame-pointer -g)
+  target_link_options(llt INTERFACE -fsanitize=${LLT_SANITIZE})
+endif()
 
-target_include_directories(market_data_sim PRIVATE
-    ${PROJECT_SOURCE_DIR}/include
-)
+# ---- Apps --------------------------------------------------------------------
+foreach(app llt_bench llt_sweep ring_bench)
+  add_executable(${app} apps/${app}.cpp)
+  target_link_libraries(${app} PRIVATE llt)
+endforeach()
 
-target_compile_options(market_data_sim PRIVATE
-    -O3
-    -DNDEBUG
-    -Wall
-    -Wextra
-    -Wpedantic
-)
-
-add_executable(sweep_sim
-    apps/sweep_sim.cpp
-    src/market/json_writer.cpp
-    src/market/market_simulator.cpp
-    src/market/sweep_runner.cpp
-)
-
-target_include_directories(sweep_sim PRIVATE
-    ${PROJECT_SOURCE_DIR}/include
-)
-
-target_compile_options(sweep_sim PRIVATE
-    -O3
-    -DNDEBUG
-    -Wall
-    -Wextra
-    -Wpedantic
-)
-
-add_executable(strategy_pipeline_sim
-    apps/strategy_pipeline_sim.cpp
-)
-
-target_include_directories(strategy_pipeline_sim PRIVATE
-    ${PROJECT_SOURCE_DIR}/include
-)
-
-target_compile_options(strategy_pipeline_sim PRIVATE
-    -O3
-    -DNDEBUG
-    -Wall
-    -Wextra
-    -Wpedantic
-)
-
-add_executable(full_pipeline_sim
-    apps/full_pipeline_sim.cpp
-    src/execution/full_pipeline_json_writer.cpp
-)
-
-target_include_directories(full_pipeline_sim PRIVATE
-    ${PROJECT_SOURCE_DIR}/include
-)
-
-target_compile_options(full_pipeline_sim PRIVATE
-    -O3
-    -DNDEBUG
-    -Wall
-    -Wextra
-    -Wpedantic
-)
-
-# ---- Tests -----------------------------------------------------------------
+# ---- Tests -------------------------------------------------------------------
 enable_testing()
+foreach(t test_spsc_ring test_histogram test_strategy test_pnl test_pipeline)
+  add_executable(${t} tests/${t}.cpp)
+  target_link_libraries(${t} PRIVATE llt)
+  add_test(NAME ${t} COMMAND ${t})
+  set_tests_properties(${t} PROPERTIES TIMEOUT 300)
+endforeach()
 
-# Lock-free ring correctness: 1M values must arrive exactly once, in order.
-add_test(NAME spsc_ring_ordering COMMAND ping_pong)
-set_tests_properties(spsc_ring_ordering PROPERTIES TIMEOUT 60)
-
-# Smoke tests: each simulator must run end to end and exit cleanly.
-add_test(NAME market_data_sim_smoke COMMAND market_data_sim 20000)
-add_test(NAME full_pipeline_sim_smoke COMMAND full_pipeline_sim 20000)
-set_tests_properties(market_data_sim_smoke full_pipeline_sim_smoke PROPERTIES TIMEOUT 120)
+# End-to-end smoke test of the benchmark binary itself.
+add_test(NAME llt_bench_smoke COMMAND llt_bench --events 200k)
