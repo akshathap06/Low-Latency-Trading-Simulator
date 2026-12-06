@@ -1,0 +1,1033 @@
+{
+  "machine": "AMD EPYC 9V74 80-Core Processor, 4 vCPU (GitHub-hosted runner)",
+  "ring": {
+    "ring_capacity": 4096,
+    "pinned": true,
+    "peer_cpu": 2,
+    "throughput": 12399741.9,
+    "hop_ns": {
+      "p50": 70,
+      "p90": 80,
+      "p99": 100,
+      "p999": 481
+    }
+  },
+  "pipeline_max": {
+    "events": 10000000,
+    "ring_capacity": 4096,
+    "target_rate": 0,
+    "pinned": false,
+    "elapsed_ns": 852968945,
+    "throughput": 11723756.3,
+    "latency_ns": {
+      "min": 355,
+      "p50": 708607,
+      "p90": 716799,
+      "p99": 749567,
+      "p999": 3358719,
+      "max": 3724714,
+      "mean": 659623.4,
+      "samples": 9900000
+    },
+    "signals": {
+      "buy": 49273,
+      "sell": 49274
+    },
+    "orders": 98547,
+    "risk_rejects": 0,
+    "sequence_errors": 0,
+    "final_position": -100,
+    "realized_usd": 40852.0,
+    "equity_usd": 40856.0,
+    "max_drawdown_usd": 2770.0
+  },
+  "pipeline_paced": {
+    "events": 10000000,
+    "ring_capacity": 4096,
+    "target_rate": 5000000,
+    "pinned": true,
+    "elapsed_ns": 2000879866,
+    "throughput": 4997801.3,
+    "latency_ns": {
+      "min": 148,
+      "p50": 220,
+      "p90": 257,
+      "p99": 79359,
+      "p999": 2277375,
+      "max": 2968037,
+      "mean": 10093.9,
+      "samples": 9900000
+    },
+    "signals": {
+      "buy": 49273,
+      "sell": 49274
+    },
+    "orders": 98547,
+    "risk_rejects": 0,
+    "sequence_errors": 0,
+    "final_position": -100,
+    "realized_usd": 40852.0,
+    "equity_usd": 40856.0,
+    "max_drawdown_usd": 2770.0
+  },
+  "pipeline_1m": {
+    "events": 10000000,
+    "ring_capacity": 4096,
+    "target_rate": 1000000,
+    "pinned": true,
+    "elapsed_ns": 10003612678,
+    "throughput": 999638.9,
+    "latency_ns": {
+      "min": 133,
+      "p50": 226,
+      "p90": 265,
+      "p99": 268287,
+      "p999": 2703359,
+      "max": 4021744,
+      "mean": 14980.2,
+      "samples": 9900000
+    },
+    "signals": {
+      "buy": 49273,
+      "sell": 49274
+    },
+    "orders": 98547,
+    "risk_rejects": 0,
+    "sequence_errors": 0,
+    "final_position": -100,
+    "realized_usd": 40852.0,
+    "equity_usd": 40856.0,
+    "max_drawdown_usd": 2770.0
+  },
+  "sweep_configs": 32,
+  "sweep": [
+    {
+      "events": 2000000,
+      "ring_capacity": 64,
+      "target_rate": 1000000,
+      "pinned": false,
+      "elapsed_ns": 2000889541,
+      "throughput": 999555.4,
+      "latency_ns": {
+        "min": 234,
+        "p50": 349,
+        "p90": 397,
+        "p99": 13887,
+        "p999": 2039807,
+        "max": 2955317,
+        "mean": 6740.2,
+        "samples": 1980000
+      },
+      "signals": {
+        "buy": 9901,
+        "sell": 9902
+      },
+      "orders": 19803,
+      "risk_rejects": 0,
+      "sequence_errors": 0,
+      "final_position": -100,
+      "realized_usd": 5896.0,
+      "equity_usd": 5930.0,
+      "max_drawdown_usd": 1996.0
+    },
+    {
+      "events": 2000000,
+      "ring_capacity": 512,
+      "target_rate": 1000000,
+      "pinned": false,
+      "elapsed_ns": 2000804337,
+      "throughput": 999598.0,
+      "latency_ns": {
+        "min": 150,
+        "p50": 242,
+        "p90": 293,
+        "p99": 1482751,
+        "p999": 3457023,
+        "max": 4312589,
+        "mean": 32621.0,
+        "samples": 1980000
+      },
+      "signals": {
+        "buy": 9901,
+        "sell": 9902
+      },
+      "orders": 19803,
+      "risk_rejects": 0,
+      "sequence_errors": 0,
+      "final_position": -100,
+      "realized_usd": 5896.0,
+      "equity_usd": 5930.0,
+      "max_drawdown_usd": 1996.0
+    },
+    {
+      "events": 2000000,
+      "ring_capacity": 4096,
+      "target_rate": 1000000,
+      "pinned": false,
+      "elapsed_ns": 2000801754,
+      "throughput": 999599.3,
+      "latency_ns": {
+        "min": 169,
+        "p50": 265,
+        "p90": 305,
+        "p99": 407551,
+        "p999": 2408447,
+        "max": 3491621,
+        "mean": 14936.9,
+        "samples": 1980000
+      },
+      "signals": {
+        "buy": 9901,
+        "sell": 9902
+      },
+      "orders": 19803,
+      "risk_rejects": 0,
+      "sequence_errors": 0,
+      "final_position": -100,
+      "realized_usd": 5896.0,
+      "equity_usd": 5930.0,
+      "max_drawdown_usd": 1996.0
+    },
+    {
+      "events": 2000000,
+      "ring_capacity": 32768,
+      "target_rate": 1000000,
+      "pinned": false,
+      "elapsed_ns": 2000804829,
+      "throughput": 999597.7,
+      "latency_ns": {
+        "min": 205,
+        "p50": 313,
+        "p90": 369,
+        "p99": 205823,
+        "p999": 2408447,
+        "max": 3684066,
+        "mean": 12151.7,
+        "samples": 1980000
+      },
+      "signals": {
+        "buy": 9901,
+        "sell": 9902
+      },
+      "orders": 19803,
+      "risk_rejects": 0,
+      "sequence_errors": 0,
+      "final_position": -100,
+      "realized_usd": 5896.0,
+      "equity_usd": 5930.0,
+      "max_drawdown_usd": 1996.0
+    },
+    {
+      "events": 2000000,
+      "ring_capacity": 64,
+      "target_rate": 2000000,
+      "pinned": false,
+      "elapsed_ns": 1000453095,
+      "throughput": 1999094.2,
+      "latency_ns": {
+        "min": 185,
+        "p50": 261,
+        "p90": 309,
+        "p99": 659455,
+        "p999": 2375679,
+        "max": 2962796,
+        "mean": 18027.7,
+        "samples": 1980000
+      },
+      "signals": {
+        "buy": 9901,
+        "sell": 9902
+      },
+      "orders": 19803,
+      "risk_rejects": 0,
+      "sequence_errors": 0,
+      "final_position": -100,
+      "realized_usd": 5896.0,
+      "equity_usd": 5930.0,
+      "max_drawdown_usd": 1996.0
+    },
+    {
+      "events": 2000000,
+      "ring_capacity": 512,
+      "target_rate": 2000000,
+      "pinned": false,
+      "elapsed_ns": 1000444868,
+      "throughput": 1999110.7,
+      "latency_ns": {
+        "min": 166,
+        "p50": 250,
+        "p90": 293,
+        "p99": 415743,
+        "p999": 2408447,
+        "max": 2976540,
+        "mean": 14024.4,
+        "samples": 1980000
+      },
+      "signals": {
+        "buy": 9901,
+        "sell": 9902
+      },
+      "orders": 19803,
+      "risk_rejects": 0,
+      "sequence_errors": 0,
+      "final_position": -100,
+      "realized_usd": 5896.0,
+      "equity_usd": 5930.0,
+      "max_drawdown_usd": 1996.0
+    },
+    {
+      "events": 2000000,
+      "ring_capacity": 4096,
+      "target_rate": 2000000,
+      "pinned": false,
+      "elapsed_ns": 1000438950,
+      "throughput": 1999122.5,
+      "latency_ns": {
+        "min": 206,
+        "p50": 305,
+        "p90": 353,
+        "p99": 1449983,
+        "p999": 7241727,
+        "max": 8108876,
+        "mean": 48301.3,
+        "samples": 1980000
+      },
+      "signals": {
+        "buy": 9901,
+        "sell": 9902
+      },
+      "orders": 19803,
+      "risk_rejects": 0,
+      "sequence_errors": 0,
+      "final_position": -100,
+      "realized_usd": 5896.0,
+      "equity_usd": 5930.0,
+      "max_drawdown_usd": 1996.0
+    },
+    {
+      "events": 2000000,
+      "ring_capacity": 32768,
+      "target_rate": 2000000,
+      "pinned": false,
+      "elapsed_ns": 1000455665,
+      "throughput": 1999089.1,
+      "latency_ns": {
+        "min": 221,
+        "p50": 317,
+        "p90": 357,
+        "p99": 59135,
+        "p999": 2113535,
+        "max": 2971056,
+        "mean": 8016.8,
+        "samples": 1980000
+      },
+      "signals": {
+        "buy": 9901,
+        "sell": 9902
+      },
+      "orders": 19803,
+      "risk_rejects": 0,
+      "sequence_errors": 0,
+      "final_position": -100,
+      "realized_usd": 5896.0,
+      "equity_usd": 5930.0,
+      "max_drawdown_usd": 1996.0
+    },
+    {
+      "events": 2000000,
+      "ring_capacity": 64,
+      "target_rate": 5000000,
+      "pinned": false,
+      "elapsed_ns": 400230597,
+      "throughput": 4997119.2,
+      "latency_ns": {
+        "min": 236,
+        "p50": 349,
+        "p90": 421,
+        "p99": 2473983,
+        "p999": 3522559,
+        "max": 3795444,
+        "mean": 70817.0,
+        "samples": 1980000
+      },
+      "signals": {
+        "buy": 9901,
+        "sell": 9902
+      },
+      "orders": 19803,
+      "risk_rejects": 0,
+      "sequence_errors": 0,
+      "final_position": -100,
+      "realized_usd": 5896.0,
+      "equity_usd": 5930.0,
+      "max_drawdown_usd": 1996.0
+    },
+    {
+      "events": 2000000,
+      "ring_capacity": 512,
+      "target_rate": 5000000,
+      "pinned": false,
+      "elapsed_ns": 400248653,
+      "throughput": 4996893.8,
+      "latency_ns": {
+        "min": 236,
+        "p50": 341,
+        "p90": 385,
+        "p99": 489471,
+        "p999": 2179071,
+        "max": 2484750,
+        "mean": 14664.1,
+        "samples": 1980000
+      },
+      "signals": {
+        "buy": 9901,
+        "sell": 9902
+      },
+      "orders": 19803,
+      "risk_rejects": 0,
+      "sequence_errors": 0,
+      "final_position": -100,
+      "realized_usd": 5896.0,
+      "equity_usd": 5930.0,
+      "max_drawdown_usd": 1996.0
+    },
+    {
+      "events": 2000000,
+      "ring_capacity": 4096,
+      "target_rate": 5000000,
+      "pinned": false,
+      "elapsed_ns": 400239625,
+      "throughput": 4997006.5,
+      "latency_ns": {
+        "min": 211,
+        "p50": 317,
+        "p90": 369,
+        "p99": 1449983,
+        "p999": 2670591,
+        "max": 2912895,
+        "mean": 31184.7,
+        "samples": 1980000
+      },
+      "signals": {
+        "buy": 9901,
+        "sell": 9902
+      },
+      "orders": 19803,
+      "risk_rejects": 0,
+      "sequence_errors": 0,
+      "final_position": -100,
+      "realized_usd": 5896.0,
+      "equity_usd": 5930.0,
+      "max_drawdown_usd": 1996.0
+    },
+    {
+      "events": 2000000,
+      "ring_capacity": 32768,
+      "target_rate": 5000000,
+      "pinned": false,
+      "elapsed_ns": 400249434,
+      "throughput": 4996884.0,
+      "latency_ns": {
+        "min": 226,
+        "p50": 381,
+        "p90": 154623,
+        "p99": 1712127,
+        "p999": 2736127,
+        "max": 3014475,
+        "mean": 103367.3,
+        "samples": 1980000
+      },
+      "signals": {
+        "buy": 9901,
+        "sell": 9902
+      },
+      "orders": 19803,
+      "risk_rejects": 0,
+      "sequence_errors": 0,
+      "final_position": -100,
+      "realized_usd": 5896.0,
+      "equity_usd": 5930.0,
+      "max_drawdown_usd": 1996.0
+    },
+    {
+      "events": 2000000,
+      "ring_capacity": 64,
+      "target_rate": 0,
+      "pinned": false,
+      "elapsed_ns": 163586094,
+      "throughput": 12225978.1,
+      "latency_ns": {
+        "min": 284,
+        "p50": 10687,
+        "p90": 11199,
+        "p99": 16319,
+        "p999": 25727,
+        "max": 1030392,
+        "mean": 9862.8,
+        "samples": 1980000
+      },
+      "signals": {
+        "buy": 9901,
+        "sell": 9902
+      },
+      "orders": 19803,
+      "risk_rejects": 0,
+      "sequence_errors": 0,
+      "final_position": -100,
+      "realized_usd": 5896.0,
+      "equity_usd": 5930.0,
+      "max_drawdown_usd": 1996.0
+    },
+    {
+      "events": 2000000,
+      "ring_capacity": 512,
+      "target_rate": 0,
+      "pinned": false,
+      "elapsed_ns": 159320077,
+      "throughput": 12553345.7,
+      "latency_ns": {
+        "min": 866,
+        "p50": 40191,
+        "p90": 88575,
+        "p99": 97791,
+        "p999": 142335,
+        "max": 866943,
+        "mean": 56415.4,
+        "samples": 1980000
+      },
+      "signals": {
+        "buy": 9901,
+        "sell": 9902
+      },
+      "orders": 19803,
+      "risk_rejects": 0,
+      "sequence_errors": 0,
+      "final_position": -100,
+      "realized_usd": 5896.0,
+      "equity_usd": 5930.0,
+      "max_drawdown_usd": 1996.0
+    },
+    {
+      "events": 2000000,
+      "ring_capacity": 4096,
+      "target_rate": 0,
+      "pinned": false,
+      "elapsed_ns": 128948727,
+      "throughput": 15510040.7,
+      "latency_ns": {
+        "min": 210529,
+        "p50": 252927,
+        "p90": 460799,
+        "p99": 831487,
+        "p999": 864255,
+        "max": 911369,
+        "mean": 303652.9,
+        "samples": 1980000
+      },
+      "signals": {
+        "buy": 9901,
+        "sell": 9902
+      },
+      "orders": 19803,
+      "risk_rejects": 0,
+      "sequence_errors": 0,
+      "final_position": -100,
+      "realized_usd": 5896.0,
+      "equity_usd": 5930.0,
+      "max_drawdown_usd": 1996.0
+    },
+    {
+      "events": 2000000,
+      "ring_capacity": 32768,
+      "target_rate": 0,
+      "pinned": false,
+      "elapsed_ns": 135138498,
+      "throughput": 14799631.7,
+      "latency_ns": {
+        "min": 11578,
+        "p50": 366591,
+        "p90": 675839,
+        "p99": 839679,
+        "p999": 872447,
+        "max": 2186167,
+        "mean": 395894.9,
+        "samples": 1980000
+      },
+      "signals": {
+        "buy": 9901,
+        "sell": 9902
+      },
+      "orders": 19803,
+      "risk_rejects": 0,
+      "sequence_errors": 0,
+      "final_position": -100,
+      "realized_usd": 5896.0,
+      "equity_usd": 5930.0,
+      "max_drawdown_usd": 1996.0
+    },
+    {
+      "events": 2000000,
+      "ring_capacity": 64,
+      "target_rate": 1000000,
+      "pinned": true,
+      "elapsed_ns": 2000796005,
+      "throughput": 999602.2,
+      "latency_ns": {
+        "min": 145,
+        "p50": 238,
+        "p90": 281,
+        "p99": 12991,
+        "p999": 2146303,
+        "max": 3122511,
+        "mean": 7544.0,
+        "samples": 1980000
+      },
+      "signals": {
+        "buy": 9901,
+        "sell": 9902
+      },
+      "orders": 19803,
+      "risk_rejects": 0,
+      "sequence_errors": 0,
+      "final_position": -100,
+      "realized_usd": 5896.0,
+      "equity_usd": 5930.0,
+      "max_drawdown_usd": 1996.0
+    },
+    {
+      "events": 2000000,
+      "ring_capacity": 512,
+      "target_rate": 1000000,
+      "pinned": true,
+      "elapsed_ns": 2000808603,
+      "throughput": 999595.9,
+      "latency_ns": {
+        "min": 137,
+        "p50": 234,
+        "p90": 273,
+        "p99": 19327,
+        "p999": 2572287,
+        "max": 3772952,
+        "mean": 8860.0,
+        "samples": 1980000
+      },
+      "signals": {
+        "buy": 9901,
+        "sell": 9902
+      },
+      "orders": 19803,
+      "risk_rejects": 0,
+      "sequence_errors": 0,
+      "final_position": -100,
+      "realized_usd": 5896.0,
+      "equity_usd": 5930.0,
+      "max_drawdown_usd": 1996.0
+    },
+    {
+      "events": 2000000,
+      "ring_capacity": 4096,
+      "target_rate": 1000000,
+      "pinned": true,
+      "elapsed_ns": 2000807673,
+      "throughput": 999596.3,
+      "latency_ns": {
+        "min": 147,
+        "p50": 234,
+        "p90": 273,
+        "p99": 301055,
+        "p999": 8028159,
+        "max": 9978347,
+        "mean": 33253.5,
+        "samples": 1980000
+      },
+      "signals": {
+        "buy": 9901,
+        "sell": 9902
+      },
+      "orders": 19803,
+      "risk_rejects": 0,
+      "sequence_errors": 0,
+      "final_position": -100,
+      "realized_usd": 5896.0,
+      "equity_usd": 5930.0,
+      "max_drawdown_usd": 1996.0
+    },
+    {
+      "events": 2000000,
+      "ring_capacity": 32768,
+      "target_rate": 1000000,
+      "pinned": true,
+      "elapsed_ns": 2000836661,
+      "throughput": 999581.8,
+      "latency_ns": {
+        "min": 137,
+        "p50": 232,
+        "p90": 273,
+        "p99": 15807,
+        "p999": 2408447,
+        "max": 3791116,
+        "mean": 8166.8,
+        "samples": 1980000
+      },
+      "signals": {
+        "buy": 9901,
+        "sell": 9902
+      },
+      "orders": 19803,
+      "risk_rejects": 0,
+      "sequence_errors": 0,
+      "final_position": -100,
+      "realized_usd": 5896.0,
+      "equity_usd": 5930.0,
+      "max_drawdown_usd": 1996.0
+    },
+    {
+      "events": 2000000,
+      "ring_capacity": 64,
+      "target_rate": 2000000,
+      "pinned": true,
+      "elapsed_ns": 1000447380,
+      "throughput": 1999105.6,
+      "latency_ns": {
+        "min": 149,
+        "p50": 234,
+        "p90": 277,
+        "p99": 12223,
+        "p999": 1433599,
+        "max": 2292352,
+        "mean": 5002.7,
+        "samples": 1980000
+      },
+      "signals": {
+        "buy": 9901,
+        "sell": 9902
+      },
+      "orders": 19803,
+      "risk_rejects": 0,
+      "sequence_errors": 0,
+      "final_position": -100,
+      "realized_usd": 5896.0,
+      "equity_usd": 5930.0,
+      "max_drawdown_usd": 1996.0
+    },
+    {
+      "events": 2000000,
+      "ring_capacity": 512,
+      "target_rate": 2000000,
+      "pinned": true,
+      "elapsed_ns": 1000452317,
+      "throughput": 1999095.8,
+      "latency_ns": {
+        "min": 149,
+        "p50": 228,
+        "p90": 269,
+        "p99": 21631,
+        "p999": 2007039,
+        "max": 2934224,
+        "mean": 6774.1,
+        "samples": 1980000
+      },
+      "signals": {
+        "buy": 9901,
+        "sell": 9902
+      },
+      "orders": 19803,
+      "risk_rejects": 0,
+      "sequence_errors": 0,
+      "final_position": -100,
+      "realized_usd": 5896.0,
+      "equity_usd": 5930.0,
+      "max_drawdown_usd": 1996.0
+    },
+    {
+      "events": 2000000,
+      "ring_capacity": 4096,
+      "target_rate": 2000000,
+      "pinned": true,
+      "elapsed_ns": 1000450134,
+      "throughput": 1999100.1,
+      "latency_ns": {
+        "min": 146,
+        "p50": 226,
+        "p90": 261,
+        "p99": 10047,
+        "p999": 2113535,
+        "max": 3055000,
+        "mean": 6105.6,
+        "samples": 1980000
+      },
+      "signals": {
+        "buy": 9901,
+        "sell": 9902
+      },
+      "orders": 19803,
+      "risk_rejects": 0,
+      "sequence_errors": 0,
+      "final_position": -100,
+      "realized_usd": 5896.0,
+      "equity_usd": 5930.0,
+      "max_drawdown_usd": 1996.0
+    },
+    {
+      "events": 2000000,
+      "ring_capacity": 32768,
+      "target_rate": 2000000,
+      "pinned": true,
+      "elapsed_ns": 1000445426,
+      "throughput": 1999109.5,
+      "latency_ns": {
+        "min": 145,
+        "p50": 226,
+        "p90": 261,
+        "p99": 11199,
+        "p999": 2867199,
+        "max": 3810293,
+        "mean": 9016.3,
+        "samples": 1980000
+      },
+      "signals": {
+        "buy": 9901,
+        "sell": 9902
+      },
+      "orders": 19803,
+      "risk_rejects": 0,
+      "sequence_errors": 0,
+      "final_position": -100,
+      "realized_usd": 5896.0,
+      "equity_usd": 5930.0,
+      "max_drawdown_usd": 1996.0
+    },
+    {
+      "events": 2000000,
+      "ring_capacity": 64,
+      "target_rate": 5000000,
+      "pinned": true,
+      "elapsed_ns": 400244202,
+      "throughput": 4996949.3,
+      "latency_ns": {
+        "min": 150,
+        "p50": 230,
+        "p90": 273,
+        "p99": 757759,
+        "p999": 3424255,
+        "max": 3656934,
+        "mean": 25299.2,
+        "samples": 1980000
+      },
+      "signals": {
+        "buy": 9901,
+        "sell": 9902
+      },
+      "orders": 19803,
+      "risk_rejects": 0,
+      "sequence_errors": 0,
+      "final_position": -100,
+      "realized_usd": 5896.0,
+      "equity_usd": 5930.0,
+      "max_drawdown_usd": 1996.0
+    },
+    {
+      "events": 2000000,
+      "ring_capacity": 512,
+      "target_rate": 5000000,
+      "pinned": true,
+      "elapsed_ns": 400229560,
+      "throughput": 4997132.1,
+      "latency_ns": {
+        "min": 145,
+        "p50": 220,
+        "p90": 257,
+        "p99": 7199,
+        "p999": 142335,
+        "max": 367479,
+        "mean": 712.3,
+        "samples": 1980000
+      },
+      "signals": {
+        "buy": 9901,
+        "sell": 9902
+      },
+      "orders": 19803,
+      "risk_rejects": 0,
+      "sequence_errors": 0,
+      "final_position": -100,
+      "realized_usd": 5896.0,
+      "equity_usd": 5930.0,
+      "max_drawdown_usd": 1996.0
+    },
+    {
+      "events": 2000000,
+      "ring_capacity": 4096,
+      "target_rate": 5000000,
+      "pinned": true,
+      "elapsed_ns": 400228677,
+      "throughput": 4997143.2,
+      "latency_ns": {
+        "min": 146,
+        "p50": 222,
+        "p90": 835,
+        "p99": 2408447,
+        "p999": 3162111,
+        "max": 3529316,
+        "mean": 80896.0,
+        "samples": 1980000
+      },
+      "signals": {
+        "buy": 9901,
+        "sell": 9902
+      },
+      "orders": 19803,
+      "risk_rejects": 0,
+      "sequence_errors": 0,
+      "final_position": -100,
+      "realized_usd": 5896.0,
+      "equity_usd": 5930.0,
+      "max_drawdown_usd": 1996.0
+    },
+    {
+      "events": 2000000,
+      "ring_capacity": 32768,
+      "target_rate": 5000000,
+      "pinned": true,
+      "elapsed_ns": 400244672,
+      "throughput": 4996943.5,
+      "latency_ns": {
+        "min": 152,
+        "p50": 218,
+        "p90": 257,
+        "p99": 1400831,
+        "p999": 3162111,
+        "max": 3493027,
+        "mean": 30529.0,
+        "samples": 1980000
+      },
+      "signals": {
+        "buy": 9901,
+        "sell": 9902
+      },
+      "orders": 19803,
+      "risk_rejects": 0,
+      "sequence_errors": 0,
+      "final_position": -100,
+      "realized_usd": 5896.0,
+      "equity_usd": 5930.0,
+      "max_drawdown_usd": 1996.0
+    },
+    {
+      "events": 2000000,
+      "ring_capacity": 64,
+      "target_rate": 0,
+      "pinned": true,
+      "elapsed_ns": 105328128,
+      "throughput": 18988280.1,
+      "latency_ns": {
+        "min": 185,
+        "p50": 3023,
+        "p90": 5727,
+        "p99": 6303,
+        "p999": 19583,
+        "max": 3027256,
+        "mean": 4922.4,
+        "samples": 1980000
+      },
+      "signals": {
+        "buy": 9901,
+        "sell": 9902
+      },
+      "orders": 19803,
+      "risk_rejects": 0,
+      "sequence_errors": 0,
+      "final_position": -100,
+      "realized_usd": 5896.0,
+      "equity_usd": 5930.0,
+      "max_drawdown_usd": 1996.0
+    },
+    {
+      "events": 2000000,
+      "ring_capacity": 512,
+      "target_rate": 0,
+      "pinned": true,
+      "elapsed_ns": 130469239,
+      "throughput": 15329283.9,
+      "latency_ns": {
+        "min": 22561,
+        "p50": 31871,
+        "p90": 33535,
+        "p99": 40703,
+        "p999": 79359,
+        "max": 5064765,
+        "mean": 34940.7,
+        "samples": 1980000
+      },
+      "signals": {
+        "buy": 9901,
+        "sell": 9902
+      },
+      "orders": 19803,
+      "risk_rejects": 0,
+      "sequence_errors": 0,
+      "final_position": -100,
+      "realized_usd": 5896.0,
+      "equity_usd": 5930.0,
+      "max_drawdown_usd": 1996.0
+    },
+    {
+      "events": 2000000,
+      "ring_capacity": 4096,
+      "target_rate": 0,
+      "pinned": true,
+      "elapsed_ns": 126833528,
+      "throughput": 15768701.2,
+      "latency_ns": {
+        "min": 230123,
+        "p50": 259071,
+        "p90": 264191,
+        "p99": 284671,
+        "p999": 585727,
+        "max": 660603,
+        "mean": 261223.7,
+        "samples": 1980000
+      },
+      "signals": {
+        "buy": 9901,
+        "sell": 9902
+      },
+      "orders": 19803,
+      "risk_rejects": 0,
+      "sequence_errors": 0,
+      "final_position": -100,
+      "realized_usd": 5896.0,
+      "equity_usd": 5930.0,
+      "max_drawdown_usd": 1996.0
+    },
+    {
+      "events": 2000000,
+      "ring_capacity": 32768,
+      "target_rate": 0,
+      "pinned": true,
+      "elapsed_ns": 124555281,
+      "throughput": 16057127.3,
+      "latency_ns": {
+        "min": 10858,
+        "p50": 2039807,
+        "p90": 2088959,
+        "p99": 6324223,
+        "p999": 6324223,
+        "max": 6325051,
+        "mean": 2016188.2,
+        "samples": 1980000
+      },
+      "signals": {
+        "buy": 9901,
+        "sell": 9902
+      },
+      "orders": 19803,
+      "risk_rejects": 0,
+      "sequence_errors": 0,
+      "final_position": -100,
+      "realized_usd": 5896.0,
+      "equity_usd": 5930.0,
+      "max_drawdown_usd": 1996.0
+    }
+  ]
+}

@@ -1,96 +1,129 @@
-# Low-Latency Trading Simulator (C++20)
+# Low-Latency Trading Engine (C++20)
 
 [![CI](https://github.com/akshathap06/Low-Latency-Trading-Simulator/actions/workflows/ci.yml/badge.svg)](https://github.com/akshathap06/Low-Latency-Trading-Simulator/actions/workflows/ci.yml)
+[![Live demo](https://img.shields.io/badge/live%20demo-try%20it%20in%20your%20browser-3ddc97)](https://akshathap06.github.io/Low-Latency-Trading-Simulator/)
+![C++20](https://img.shields.io/badge/C%2B%2B-20-blue)
+![deps](https://img.shields.io/badge/dependencies-none-lightgrey)
 
-A multi-threaded market-data and trading pipeline built from scratch in modern C++. Market events flow through a **4-stage producer → strategy → execution → reporting pipeline**, where every stage runs on its own thread and hands data to the next through a **lock-free single-producer/single-consumer (SPSC) ring buffer**. The project measures what matters in latency-sensitive systems: per-event latency percentiles (P50/P95/P99), latency histograms, and throughput across queue sizes and load levels.
+A multi-threaded market-data and trading pipeline written from scratch in C++20. Every market event passes through four pipeline stages, each on its own thread:
 
-No external dependencies. Just the C++20 standard library, CMake, and threads.
+**feed → momentum strategy → risk/execution → P&L**
 
-## Highlights
+The stages hand events to each other through **lock-free single-producer/single-consumer ring buffers** that use only acquire/release atomics. The same header-only engine also compiles to a 33 KB WebAssembly module, so you can run it in your browser.
 
-- **Lock-free SPSC ring buffer** using only `std::atomic` with acquire/release memory ordering, with no mutexes or condition variables on the hot path.
-- **False-sharing avoidance:** producer and consumer indices are `alignas(64)` on separate cache lines, so the two threads don't keep invalidating each other's cache line.
-- **Nanosecond timestamps** (`std::chrono::steady_clock`) on every event at exchange, receive and process time, which gives per-event end-to-end latency.
-- **Latency analytics:** P50/P95/P99, min/max/avg, and fixed-width histograms, exported to JSON for plotting.
-- **Capacity sweep harness:** 5 event counts × 5 queue capacities = 25 configurations, written to CSV/JSON as a latency/throughput heatmap.
-- **Strategy + execution:** a dual moving-average momentum strategy with O(1) rolling windows, plus a long-only execution simulator that tracks position, average entry price, and realized/unrealized P&L.
-- **Tested in CI:** a 1,000,000-message ordering test for the ring buffer, plus end-to-end smoke tests, built and run on Ubuntu and macOS with GitHub Actions.
+### ▶ [Try the live demo](https://akshathap06.github.io/Low-Latency-Trading-Simulator/)
+
+<p align="center"><img src="docs/demo.gif" alt="Live demo: the momentum strategy trading a synthetic feed, then 10M events benchmarked in the browser" width="860"></p>
+
+## Results
+
+Measured by the CI [benchmark job](.github/workflows/ci.yml) on a GitHub-hosted runner (AMD EPYC 9V74, 4 vCPU = 2 physical cores × 2 SMT), 10M events per run, first 1% excluded as warm-up. Raw data: [`docs/results/summary.json`](docs/results/summary.json).
+
+| | Result |
+| --- | --- |
+| Sustained load through all 4 stages | **5M events/s** for 10M events, **0 sequence errors** |
+| End-to-end latency at 5M events/s, p50 / p90 | **220 ns / 257 ns** (feed timestamp → booked in P&L, 3 ring hops) |
+| Max throughput, 10M events | **11.7M events/s** unpinned; up to **19M events/s** pinned (sweep) |
+| Ring hop latency, separate physical cores | **70 ns p50 / 100 ns p99** (ping-pong RTT/2) |
+| Workload sweep | **32 configurations** (4 ring sizes × 4 loads × pinned/unpinned) |
+| Correctness in CI | 1M-message ordering test, threaded-vs-single-threaded P&L equality, ThreadSanitizer + ASan/UBSan clean |
+| In-browser (WebAssembly, 1 thread) | ~15–22M events/s on a laptop, measured live on the demo page |
+
+<p align="center">
+  <img src="docs/img/latency_by_load.svg" width="49%" alt="Median end-to-end latency by load, pinned vs not pinned">
+  <img src="docs/img/throughput_by_ring.svg" width="49%" alt="Max throughput by ring capacity, pinned vs not pinned">
+</p>
+
+**The tail, honestly.** At 5M events/s, p99 is ~80 µs. This test machine is a shared 4-vCPU cloud VM running four busy-spinning stage threads, so every time the OS or the CI agent takes a core, one stage stalls and a backlog builds behind it. The p50/p90 show what the code costs; the p99 shows what this hardware costs. Getting the tail down to the median needs dedicated, isolated cores (`isolcpus`, `nohz_full`, IRQ affinity), which hosted CI can't provide. Run `llt_bench --rate 5M --pin` on your own machine to see your numbers.
+
+<p align="center"><img src="docs/img/latency_distribution.svg" width="60%" alt="Latency distribution at 5M events/s on a log scale"></p>
 
 ## Architecture
 
 ```mermaid
 flowchart LR
-    A[Feed generator<br/>thread 1] -- SPSC ring<br/>MarketEvent --> B[Momentum strategy<br/>thread 2]
-    B -- SPSC ring<br/>TradeSignal --> C[Execution simulator<br/>thread 3]
-    C -- SPSC ring<br/>ExecutionReport --> D[Report consumer<br/>thread 4]
-    D --> E[(JSON results<br/>P&L, signal counts)]
+    F["1 · Feed / ingestion<br/>seeded regime-switching quotes"] -- "SpscRing&lt;MarketEvent&gt;" --> S["2 · Momentum strategy<br/>O(1) fast/slow MA cross"]
+    S -- "SpscRing&lt;Signal&gt;" --> X["3 · Risk + execution<br/>position limit, crosses spread"]
+    X -- "SpscRing&lt;Fill&gt;" --> P["4 · P&L<br/>avg-cost, mark-to-market, drawdown,<br/>end-to-end latency histogram"]
 ```
 
-Each arrow is a bounded `SPSCRing<T>`. When a ring is full the producer busy-spins, and when it's empty the consumer busy-spins. That trades CPU for the lowest hand-off latency, which is the right call when every stage has a dedicated core.
+Each stage is a non-blocking `step()` that does at most one unit of work. That single definition runs in two modes:
 
-## How the lock-free ring works
+- **`run_threaded()`** gives each stage its own thread, with optional core pinning. This is the mode the benchmarks measure.
+- **`step_all()`** interleaves all four stages on one thread. It powers the WebAssembly demo and gives a deterministic reference run for tests.
 
-```cpp
-bool push(const T& value) {
-    const auto tail = tail_.load(std::memory_order_relaxed);   // only the producer writes tail_
-    const auto next = next_index(tail);
-    if (next == head_.load(std::memory_order_acquire))         // sync with the consumer's release
-        return false;                                          // full
-    buffer_[tail] = value;
-    tail_.store(next, std::memory_order_release);              // publish the write
-    return true;
-}
-```
+## Design decisions (and why)
 
-- The producer owns `tail_` and the consumer owns `head_`, so each thread reads its own index with `relaxed` ordering.
-- Reading the *other* thread's index uses `acquire`, and publishing its own uses `release`. That's exactly enough ordering to guarantee the consumer never sees a slot before its data is written, without the cost of sequentially-consistent atomics.
-- One slot is always left empty to tell "full" apart from "empty" without a shared counter.
+| Decision | Why it matters |
+| --- | --- |
+| **Cached opposite index** in the ring ([`spsc_ring.hpp`](include/llt/core/spsc_ring.hpp)) | The producer only re-reads the consumer's `head` (a cross-core cache miss) when its cached copy says the ring is full, and vice versa. In steady state most operations touch only lines the core already owns. |
+| **Acquire/release only** | The producer release-stores `tail` after writing a slot and the consumer acquire-loads it before reading. That's the minimum ordering needed: no locks, no CAS, no `seq_cst` fences. |
+| **Cache-line layout** | Producer state, consumer state and the slot array sit on separate 64-byte lines, so they never false-share. Every message type is `alignas(64)` and `static_assert`-ed to exactly one line. |
+| **Power-of-two capacity, monotonic 64-bit counters** | `idx & mask` instead of `%`, and `tail - head == capacity` means "full", so no slot is wasted. |
+| **`rdtsc` timestamps** ([`clock.hpp`](include/llt/core/clock.hpp)) | ~7 ns per stamp vs ~20 ns for `clock_gettime`. Ticks are calibrated to ns once, so measurement overhead stays out of the latency being measured. |
+| **O(1) log-linear histogram** ([`histogram.hpp`](include/llt/core/histogram.hpp)) | Records 10M samples with no allocation and no sort, at ~1.6% precision. The old version stored every sample and sorted them. |
+| **No coordinated omission** | In paced mode each event's latency starts at its *scheduled* send time, not when the producer got around to sending it. Stalls are charged to latency instead of silently hidden. |
+| **Spin-then-yield back-off** ([`cpu.hpp`](include/llt/core/cpu.hpp)) | Idle stages spin with `pause` for the lowest wake-up latency, then yield. With more stages than cores, this plus the faster ring took a 10M-event run on a 2-vCPU VM from **78.7 s to 0.9 s**. |
+| **Integer tick prices, allocation-free hot path** | No floating-point rounding in fills. The strategy's moving averages use fixed circular windows instead of a growing `std::deque`. |
 
-## Project layout
+## Correctness
 
-```
-include/
-  core/        spsc_ring.hpp (lock-free queue), clock.hpp (ns timestamps), types.hpp
-  market/      market events, feed generator, simulator, latency stats, sweep runner
-  strategy/    momentum_strategy.hpp, trade signals
-  execution/   execution_simulator.hpp (position + P&L), execution reports
-src/           simulator, sweep runner, JSON writers
-apps/          one executable per experiment (see below)
-```
+- **Ring:** capacity rules, exact full/empty, 100k wrap-arounds, and **1,000,000 cache-line messages between two threads** checked for order and payload integrity, at ring size 1024 and at size 2 (maximum contention).
+- **Pipeline:** 1M events through the *threaded* pipeline must produce **bit-identical** signals, orders, position, realized P&L and drawdown to the single-threaded reference run, at ring sizes 2, 64 and 4096. A lost, duplicated, reordered or torn message would change the P&L.
+- **P&L and risk:** long and short round trips, position flips, average cost, partial closes, drawdown, spread crossing, and risk-limit rejects.
+- **CI** ([`ci.yml`](.github/workflows/ci.yml)): GCC and Clang on Ubuntu plus Apple Clang on macOS with `-Werror`; a **ThreadSanitizer** job and an **ASan + UBSan** job; a WebAssembly build with a Node smoke test; and the benchmark job that produced the numbers above.
 
 ## Build and run
 
-Requires CMake 3.20+ and a C++20 compiler (GCC 11+, Clang 14+, or Apple Clang).
+Needs CMake 3.20+ and a C++20 compiler (GCC 11+, Clang 14+, Apple Clang). No other dependencies.
 
 ```bash
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build -j
 ctest --test-dir build --output-on-failure
+
+./build/llt_bench --events 10M                    # max throughput
+./build/llt_bench --events 10M --rate 5M --pin    # latency at a fixed offered load
+./build/ring_bench --pin --peer 2                 # single-hop latency between CPU 0 and CPU 2
+./build/llt_sweep --events 2M --out sweep         # the 32-configuration sweep
 ```
 
-| Executable | What it does |
-| --- | --- |
-| `ping_pong` | Correctness test: 1M integers through the ring, verified in order |
-| `market_data_sim [events] [symbol] [start_price] [spread] [capacity]` | Producer → consumer latency benchmark with percentiles and histogram |
-| `sweep_sim` | 25-configuration capacity × load sweep, written to `heatmap_results.csv/json` |
-| `strategy_pipeline_sim` | Market data → momentum strategy signals |
-| `full_pipeline_sim [events] [short] [long] [threshold] [qty]` | The full 4-stage pipeline with execution and P&L |
-
-### Sample output
-
-`./market_data_sim 100000` on a 2-vCPU Linux cloud VM:
+Example output (CI runner):
 
 ```
-Processed events: 100000
-P50 latency (ns): ~0.8–12 µs
-Throughput (events/sec): ~1.6–2.3 million
+llt_bench | 10.00M events | rate 5.00M/s | ring 4096 | pin on | 4 hw threads
+
+  pipeline   feed -> strategy -> risk/exec -> pnl  (4 threads, 3 SPSC rings)
+  events     10000000 booked, 0 sequence errors
+  throughput 5.00M events/s
+
+  end-to-end latency (9900000 samples, first 100000 warm-up excluded)
+    min       148 ns
+    p50       220 ns
+    p90       257 ns
 ```
 
-**What the benchmarks taught me:** on a machine with fewer cores than pipeline threads, busy-spinning threads compete for the same cores and P99 latency jumps into the milliseconds. Pinned to dedicated cores, the same code stays in the microsecond range. Lock-free hand-off is only fast when threads aren't fighting over CPU, which is why real trading systems pin threads to isolated cores.
+`llt_bench --help` lists every option: ring size, strategy windows, threshold, order size, position limit and seed.
 
-## Possible next steps
+**WebAssembly demo locally:** run `scripts/build_wasm.sh` (needs clang plus a WASI sysroot, see the script), then serve `web/`. `scripts/record_demo_gif.py` regenerates `docs/demo.gif`, and `scripts/plot_results.py` regenerates the charts from `docs/results/summary.json`.
 
-- Pin each stage to an isolated core (`pthread_setaffinity_np`) and compare tail latency.
-- Replace `%` with a power-of-two mask in `next_index`, and cache the opposite index locally to cut cross-core reads.
-- Add an order book and replay real historical quote data instead of a synthetic feed.
-- Add a Google Benchmark target for micro-benchmarks of `push`/`pop`.
+## Project layout
+
+```
+include/llt/
+  core/        spsc_ring, clock (rdtsc), histogram, cpu (pause/back-off/pinning)
+  market/      64-byte wire types, seeded feed generator (xoshiro256**)
+  strategy/    O(1) rolling means, momentum crossover
+  execution/   pre-trade risk + simulated fills
+  pnl/         average-cost position keeping, mark-to-market, drawdown
+  engine/      pipeline.hpp: the 4 stages, threaded + cooperative modes
+apps/          llt_bench, ring_bench, llt_sweep
+tests/         zero-dependency unit + concurrency tests
+wasm/, web/    WebAssembly bindings and the live demo page
+scripts/       wasm build, charts, GIF recorder
+```
+
+## Notes and next steps
+
+- The feed is synthetic and seeded, with trending and mean-reverting regimes. P&L is a correctness signal for the pipeline, not a claim about alpha.
+- Next: replay real historical quotes (ITCH/PCAP), add a limit order book in front of the strategy, batch pops for higher cross-core throughput, and run on isolated bare-metal cores to chase the p99.

@@ -4,21 +4,101 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build-and-test:
+    name: ${{ matrix.os }} / ${{ matrix.cxx }}
     strategy:
+      fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest]
+        include:
+          - { os: ubuntu-latest, cxx: g++ }
+          - { os: ubuntu-latest, cxx: clang++ }
+          - { os: macos-latest, cxx: clang++ }
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
-
       - name: Configure
-        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
-
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER=${{ matrix.cxx }} -DCMAKE_COMPILE_WARNING_AS_ERROR=ON
       - name: Build
         run: cmake --build build -j
-
-      - name: Test
+      - name: Test (includes the 1M-message ordering test)
         run: ctest --test-dir build --output-on-failure
+
+  sanitizers:
+    name: sanitizer / ${{ matrix.sanitizer }}
+    strategy:
+      fail-fast: false
+      matrix:
+        sanitizer: [thread, "address,undefined"]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=RelWithDebInfo "-DLLT_SANITIZE=${{ matrix.sanitizer }}"
+      - name: Build
+        run: cmake --build build -j
+      - name: Test
+        env:
+          TSAN_OPTIONS: halt_on_error=1
+          UBSAN_OPTIONS: halt_on_error=1:print_stacktrace=1
+        run: ctest --test-dir build --output-on-failure -E llt_bench_smoke
+
+  wasm:
+    name: WebAssembly build + smoke test
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install clang + WASI sysroot
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq clang-18 lld-18 wasi-libc libc++-18-dev-wasm32 libclang-rt-18-dev-wasm32
+      - name: Build
+        run: CXX=clang++-18 scripts/build_wasm.sh
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Smoke test
+        run: node scripts/wasm_smoke.mjs
+
+  benchmark:
+    name: benchmark (GitHub-hosted 4 vCPU)
+    needs: build-and-test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+          cmake --build build -j
+      - name: Run benchmarks
+        run: |
+          mkdir -p results
+          { lscpu | grep -E "Model name|^CPU\(s\)|Thread\(s\) per core"; lscpu -e; } | tee results/machine.txt
+          # Pick a consumer CPU on a different physical core than CPU 0 (no shared L1/L2).
+          PEER=$(lscpu -p=CPU,CORE | grep -v '^#' | awk -F, 'NR==1{c=$2} NR>1 && $2!=c {print $1; exit}')
+          build/ring_bench --pin --peer "${PEER:-1}" --json results/ring.json | tee results/ring.txt
+          build/llt_bench --events 10M --json results/pipeline_max.json | tee results/pipeline_max.txt
+          build/llt_bench --events 10M --rate 5M --pin --json results/pipeline_5m.json | tee results/pipeline_5m.txt
+          build/llt_bench --events 10M --rate 1M --pin --json results/pipeline_1m.json | tee results/pipeline_1m.txt
+          build/llt_sweep --events 2M --out results/sweep | tee results/sweep.txt
+          python3 scripts/make_summary.py results results/summary.json
+      - name: Job summary
+        run: |
+          {
+            echo '## Benchmark results'
+            echo '```'; cat results/machine.txt; echo '```'
+            for f in ring pipeline_max pipeline_5m pipeline_1m sweep; do
+              echo "### $f"; echo '```'; cat results/$f.txt; echo '```'
+            done
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "::group::raw json"; for f in results/*.json; do echo "== $f"; cat "$f"; done; echo "::endgroup::"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: benchmark-results
+          path: results/
