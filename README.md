@@ -123,6 +123,16 @@ wasm/, web/    WebAssembly bindings and the live demo page
 scripts/       wasm build, charts, GIF recorder
 ```
 
+## Version history
+
+| Version | When | What changed |
+| --- | --- | --- |
+| [v1.0](https://github.com/akshathap06/Low-Latency-Trading-Simulator/tree/v1.0) | Apr 2026 | First build: 4-thread feed → strategy → execution → reporting pipeline on a lock-free SPSC ring with `alignas(64)` indices, nanosecond timestamps, P50/P95/P99 stats, and a 25-configuration queue-size × load sweep. Benchmarks were run locally; there was no CI yet. |
+| [v1.1](https://github.com/akshathap06/Low-Latency-Trading-Simulator/tree/v1.1) | Dec 1–3, 2026 | Added this README, GitHub Actions CI on Ubuntu and macOS, and a 1M-message ordering test. Fixed price drift and sell-fill reporting, and stopped tracking `build/`. |
+| [v2.0](https://github.com/akshathap06/Low-Latency-Trading-Simulator/tree/v2.0) | Dec 4–6, 2026 | Engine rewrite: SPSC ring with cached opposite indices and power-of-two masking, TSC clock and O(1) histogram, a 4-stage pipeline with a risk/execution stage, new `llt_bench`, `ring_bench` and 32-configuration `llt_sweep` tools, unit and concurrency tests, TSan and ASan/UBSan CI jobs, a CI benchmark job, and the WebAssembly demo. **All results in this README are from v2.** |
+
+The v2 work landed as a handful of large commits over a few days, so the commit history is coarse. Each tag above is the exact code for that version.
+
 ## Notes and next steps
 
 - The feed is synthetic and seeded, with trending and mean-reverting regimes. P&L is a correctness signal for the pipeline, not a claim about alpha.
